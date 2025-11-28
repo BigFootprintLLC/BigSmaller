@@ -1,0 +1,4 @@
+# Build script dependencies
+# These are only needed for building distributions, not for running BigSmaller
+
+requests>=2.25.0  # For downloading Windows tools

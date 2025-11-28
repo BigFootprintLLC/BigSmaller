@@ -1,0 +1,53 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+
+# Distribution / packaging
+.Python
+*.egg-info/
+*.egg
+MANIFEST
+
+# PyInstaller build artifacts
+dist/
+build/bigsmaller/
+build/dist/
+build/__pycache__/
+*.manifest
+# Note: bigsmaller.spec is kept for manual PyInstaller builds
+
+# Logs
+*.log
+
+# External tool executables (downloaded by build system)
+tools/windows/*.exe
+tools/linux/pngquant
+tools/linux/oxipng
+tools/linux/cjpeg
+tools/linux/jpegtran
+tools/macos/pngquant
+tools/macos/oxipng
+tools/macos/cjpeg
+tools/macos/jpegtran
+
+# Keep README files but ignore binaries
+!tools/*/README.md
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Testing output / compressed files
+test_images_compressed/
+*_compressed/
+
+# Test images (downloaded via script)
+test_images/

@@ -1,0 +1,5 @@
+# BigSmaller - Image Compression Tool
+# No external runtime dependencies required - uses Python stdlib only
+#
+# Build dependencies (for creating distributions):
+#   pip install -r build/requirements-build.txt
