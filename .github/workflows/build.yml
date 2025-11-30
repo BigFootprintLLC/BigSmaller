@@ -1,0 +1,174 @@
+name: Build Standalone Executables
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: |
+            requirements.txt
+            build/requirements-build.txt
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          pip install -r build/requirements-build.txt
+
+      - name: Build Windows distribution
+        run: python build/build_windows.py
+
+      - name: List build outputs
+        run: Get-ChildItem -Path dist -Recurse
+        shell: pwsh
+
+      - name: Upload standalone executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: bigsmaller-windows-x64-standalone
+          path: dist/bigsmaller-windows-standalone.zip
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: |
+            requirements.txt
+            build/requirements-build.txt
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          pip install -r build/requirements-build.txt
+
+      - name: Build Linux distribution
+        run: python build/build_linux.py
+
+      - name: List build outputs
+        run: ls -la dist/
+
+      - name: Upload standalone executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: bigsmaller-linux-x64-standalone
+          path: dist/bigsmaller-linux-standalone.tar.gz
+
+  build-macos-intel:
+    runs-on: macos-13
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: |
+            requirements.txt
+            build/requirements-build.txt
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          pip install -r build/requirements-build.txt
+
+      - name: Build macOS distribution
+        run: python build/build_macos.py
+
+      - name: List build outputs
+        run: ls -la dist/
+
+      - name: Upload standalone executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: bigsmaller-macos-x64-standalone
+          path: dist/bigsmaller-macos-x64-standalone.tar.gz
+
+  build-macos-arm64:
+    runs-on: macos-14
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+          cache-dependency-path: |
+            requirements.txt
+            build/requirements-build.txt
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller
+          pip install -r build/requirements-build.txt
+
+      - name: Build macOS ARM64 standalone only
+        run: python build/build_macos.py --skip-python-dist
+
+      - name: List build outputs
+        run: ls -la dist/
+
+      - name: Upload standalone executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: bigsmaller-macos-arm64-standalone
+          path: dist/bigsmaller-macos-arm64-standalone.tar.gz
+
+  release:
+    needs: [build-windows, build-linux, build-macos-intel, build-macos-arm64]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Display structure of downloaded files
+        run: ls -R artifacts
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/bigsmaller-windows-x64-standalone/bigsmaller-windows-standalone.zip
+            artifacts/bigsmaller-linux-x64-standalone/bigsmaller-linux-standalone.tar.gz
+            artifacts/bigsmaller-macos-x64-standalone/bigsmaller-macos-x64-standalone.tar.gz
+            artifacts/bigsmaller-macos-arm64-standalone/bigsmaller-macos-arm64-standalone.tar.gz
+          draft: false
+          prerelease: false
+          generate_release_notes: true

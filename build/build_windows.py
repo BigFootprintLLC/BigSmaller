@@ -4,6 +4,11 @@ Windows distribution build script for BigSmaller.
 
 This script downloads the required Windows executables and creates
 a ready-to-run distribution package, including a standalone .exe.
+
+Tool versions:
+- pngquant: Latest from pngquant.org
+- oxipng: Latest release from GitHub (auto-detected)
+- mozjpeg (cjpeg, jpegtran): v4.1.5
 """
 
 import requests
@@ -20,6 +25,19 @@ import os
 def get_project_root() -> Path:
     """Get the root directory of the BigSmaller project."""
     return Path(__file__).parent.parent
+
+
+def get_latest_github_release_asset(repo: str, asset_pattern: str) -> Optional[str]:
+    """Get the download URL for the latest release asset matching a pattern."""
+    api_url = f"https://api.github.com/repos/{repo}/releases/latest"
+    response = requests.get(api_url)
+    response.raise_for_status()
+    release = response.json()
+    
+    for asset in release.get("assets", []):
+        if asset_pattern in asset["name"]:
+            return asset["browser_download_url"]
+    return None
 
 
 def download_file(url: str, output_path: Path) -> bool:
@@ -71,8 +89,10 @@ def download_windows_tools(tools_dir: Path) -> Dict[str, bool]:
             "extract_from_zip": True
         },
         "oxipng.exe": {
-            "url": "https://github.com/shssoichiro/oxipng/releases/latest/download/oxipng-9.1.2-x86_64-pc-windows-msvc.zip",
-            "extract_from_zip": True
+            "url": "https://github.com/shssoichiro/oxipng/releases/latest",
+            "extract_from_zip": True,
+            "github_release": True,
+            "asset_pattern": "x86_64-pc-windows-msvc.zip"
         },
         "cjpeg.exe": {
             # Note: These URLs may need updating - mozjpeg releases change
@@ -99,11 +119,26 @@ def download_windows_tools(tools_dir: Path) -> Dict[str, bool]:
                 results[tool_name] = True
                 continue
             
+            # Handle GitHub releases with latest version lookup
+            download_url = config["url"]
+            if config.get("github_release"):
+                # Extract repo from URL like "https://github.com/owner/repo/releases/latest"
+                parts = config["url"].replace("https://github.com/", "").split("/")
+                repo = f"{parts[0]}/{parts[1]}"
+                asset_url = get_latest_github_release_asset(repo, config["asset_pattern"])
+                if asset_url:
+                    download_url = asset_url
+                    print(f"  Found latest release: {Path(asset_url).name}")
+                else:
+                    print(f"  WARNING: Could not find latest release for {tool_name}")
+                    results[tool_name] = False
+                    continue
+            
             if config["extract_from_zip"]:
-                zip_filename = Path(config["url"]).name
+                zip_filename = Path(download_url).name
                 zip_path = temp_dir / zip_filename
                 
-                if download_file(config["url"], zip_path):
+                if download_file(download_url, zip_path):
                     extract_filename = config.get("zip_subpath", tool_name)
                     if extract_filename.endswith(tool_name):
                         extract_name = tool_name
@@ -115,7 +150,7 @@ def download_windows_tools(tools_dir: Path) -> Dict[str, bool]:
                 else:
                     results[tool_name] = False
             else:
-                results[tool_name] = download_file(config["url"], output_path)
+                results[tool_name] = download_file(download_url, output_path)
     
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)

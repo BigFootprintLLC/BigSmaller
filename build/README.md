@@ -124,7 +124,13 @@ To add support for a new platform:
 
 ### Updating Tool URLs
 
-Windows tool URLs are in `build_windows.py` in the `tool_configs` dictionary. Update as needed when new versions are released.
+Tool download configurations are in the platform-specific build scripts:
+
+- **oxipng**: Automatically fetches the latest release from GitHub (no manual updates needed)
+- **pngquant**: URL in `build_windows.py` `tool_configs` dictionary
+- **mozjpeg**: URLs in `build_windows.py` and `build_linux.py` (pinned to specific version)
+
+When updating mozjpeg, update both the URL and version number in the download configuration.
 
 ### Testing Builds
 
@@ -156,13 +162,65 @@ python bigsmaller.py --help
 
 ## CI/CD Integration
 
-These scripts are designed to work well with GitHub Actions or similar CI systems:
+This project includes a complete GitHub Actions workflow for automated builds.
 
-```yaml
-# Example GitHub Actions workflow
-- name: Build distributions
-  run: |
-    cd scripts
-    pip install -r requirements-build.txt
-    python build_all.py --output-dir ../release-assets
+### GitHub Actions Workflow
+
+The workflow file is located at `.github/workflows/build.yml` and provides:
+
+- **Automated builds** on push to `main`, pull requests, and version tags
+- **Multi-platform support**: Windows x64, Linux x64, macOS x64 (Intel), macOS ARM64 (Apple Silicon)
+- **Standalone executables**: Uses PyInstaller to create single-file executables with all tools bundled
+- **Automatic releases**: Creates GitHub releases with standalone binaries when a version tag is pushed
+
+> **Note:** Only standalone executables are released. The Python distribution packages are built
+> locally but not uploaded to releases. Users who want intermediate build artifacts can clone
+> the repository and run the build scripts directly.
+
+### Triggering Builds
+
+**Automatic triggers:**
+- Push to `main` branch
+- Pull requests to `main` branch
+- Version tags (e.g., `v1.0.0`)
+
+**Manual trigger:**
+- Go to Actions tab → "Build Standalone Executables" → "Run workflow"
+
+### Creating a Release
+
+To create a new release with all platform binaries:
+
+```bash
+# Tag a new version
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+This will:
+1. Build standalone executables for all platforms
+2. Create a GitHub release with the tag name
+3. Attach all platform binaries to the release
+
+### Build Outputs (Releases)
+
+The CI produces standalone executables for each platform:
+
+| Platform | Release Artifact | Description |
+|----------|------------------|-------------|
+| Windows x64 | `bigsmaller-windows-standalone.zip` | Single .exe with all tools bundled |
+| Linux x64 | `bigsmaller-linux-standalone.tar.gz` | Single binary with all tools bundled |
+| macOS x64 | `bigsmaller-macos-x64-standalone.tar.gz` | Single binary for Intel Macs |
+| macOS ARM64 | `bigsmaller-macos-arm64-standalone.tar.gz` | Single binary for Apple Silicon |
+
+These are self-contained console applications—no Python installation required.
+
+### Local Build Scripts
+
+For local development and testing, you can still use the build scripts:
+
+```bash
+cd build
+pip install -r requirements-build.txt
+python build_all.py --output-dir ../release-assets
 ```

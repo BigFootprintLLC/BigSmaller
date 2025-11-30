@@ -42,7 +42,7 @@ def main():
     parser.add_argument(
         "--no-standalone",
         action="store_true",
-        help="Skip building standalone .exe for Windows"
+        help="Skip building standalone executables"
     )
     
     args = parser.parse_args()
@@ -76,10 +76,7 @@ def main():
         print(f"Building {platform} distribution...")
         try:
             build_func = build_functions[platform]
-            if platform == "windows":
-                output_path = build_func(args.output_dir, standalone=not args.no_standalone)
-            else:
-                output_path = build_func(args.output_dir)
+            output_path = build_func(args.output_dir, standalone=not args.no_standalone)
             print(f"SUCCESS: {platform} distribution built: {output_path}")
             success_count += 1
         except Exception as e:
